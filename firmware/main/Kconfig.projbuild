@@ -1,0 +1,16 @@
+menu "Exchange"
+
+    config EXCHANGE_BENCH
+        bool "Build the benchmark instead of the exchange"
+        default n
+        help
+            Replays 1,000,000 fixed commands without Wi-Fi, compares the result with the PC and
+            prints the latency table.
+
+    config EXCHANGE_LIGHT_GPIO
+        int "Pin of the RGB light, -1 for none"
+        default 48
+        help
+            48 on this board. Some versions of it use 38.
+
+endmenu

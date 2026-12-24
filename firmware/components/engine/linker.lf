@@ -1,0 +1,6 @@
+# Keeps the matching code and its constants in internal RAM (D19). The generator and the hash in
+# replay.cpp stay in flash, because they are never timed.
+[mapping:engine]
+archive: libengine.a
+entries:
+    exchange (noflash)

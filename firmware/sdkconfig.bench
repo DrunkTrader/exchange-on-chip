@@ -1,0 +1,2 @@
+# Used on top of sdkconfig.defaults to build the benchmark. docs/BUILD.md has the commands.
+CONFIG_EXCHANGE_BENCH=y

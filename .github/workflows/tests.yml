@@ -1,0 +1,15 @@
+# The tests that need neither a board nor the network libraries, with memory and undefined
+# behaviour checks switched on.
+name: tests
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - run: cmake -S . -B build -DCMAKE_BUILD_TYPE=RelWithDebInfo -DEXCHANGE_ASAN=ON
+      - run: cmake --build build --parallel
+      - run: ctest --test-dir build --output-on-failure
+      - run: node --check web/app.js && node --check web/theme.js

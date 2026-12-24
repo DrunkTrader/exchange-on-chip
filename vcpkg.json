@@ -1,0 +1,8 @@
+{
+  "name": "exchange-on-chip",
+  "builtin-baseline": "c941d5e450738629213a60ab8911fd26efca7c6e",
+  "dependencies": [
+    "nlohmann-json",
+    { "name": "uwebsockets", "features": ["ssl"] }
+  ]
+}

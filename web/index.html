@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<!-- Only this page's own files run here, and it talks only to the relay, and to GitHub for the number of stars. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; connect-src 'self' ws: wss: https://api.github.com; base-uri 'none'; form-action 'none'">
+<!-- Where the relay is. Empty: the server this page came from. .github/workflows/pages.yml fills it in. -->
+<meta name="relay" content="">
+<title>Exchange on chip</title>
+<meta name="description" content="Trade one made-up stock with fake money. Every match is decided by an ESP32-S3 microcontroller.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%23141619'/><rect x='9' y='9' width='14' height='14' rx='3' fill='%234cc38a'/></svg>">
+<link rel="preload" href="geist.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+<script src="theme.js"></script>
+<script src="app.js" defer></script>
+</head>
+<body>
+<header class="top wrap">
+  <div class="brand"><h1>exchange on chip</h1><p>Fake money. Just a demo.</p></div>
+  <a href="how-it-works">How it works</a>
+  <a class="github" id="github" href="https://github.com/DrunkTrader/exchange-on-chip" target="_blank" rel="noopener" aria-label="Star this project on GitHub"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0c4.42 0 8 3.58 8 8a8.013 8.013 0 0 1-5.45 7.59c-.4.08-.55-.17-.55-.38 0-.27.01-1.13.01-2.2 0-.75-.25-1.23-.54-1.48 1.78-.2 3.65-.88 3.65-3.95 0-.88-.31-1.59-.82-2.15.08-.2.36-1.02-.08-2.12 0 0-.67-.22-2.2.82-.64-.18-1.32-.27-2-.27-.68 0-1.36.09-2 .27-1.53-1.03-2.2-.82-2.2-.82-.44 1.1-.16 1.92-.08 2.12-.51.56-.82 1.28-.82 2.15 0 3.06 1.86 3.75 3.64 3.95-.23.2-.44.55-.51 1.07-.46.21-1.61.55-2.33-.66-.15-.24-.6-.83-1.23-.82-.67.01-.27.38.01.53.34.19.73.9.82 1.13.16.45.68 1.31 2.69.94 0 .67.01 1.3.01 1.49 0 .21-.15.45-.55.38A7.995 7.995 0 0 1 0 8c0-4.42 3.58-8 8-8Z"/></svg><svg class="star" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 .25a.75.75 0 0 1 .673.418l1.882 3.815 4.21.612a.75.75 0 0 1 .416 1.279l-3.046 2.97.719 4.192a.751.751 0 0 1-1.088.791L8 12.347l-3.766 1.98a.75.75 0 0 1-1.088-.79l.72-4.194L.818 6.374a.75.75 0 0 1 .416-1.28l4.21-.611L7.327.668A.75.75 0 0 1 8 .25Z"/></svg><b id="stars">Star</b></a>
+  <button class="round" id="theme" type="button">
+    <svg class="sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+    <svg class="moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 14.2A8.5 8.5 0 0 1 9.8 3.5a8.5 8.5 0 1 0 10.7 10.7z"/></svg>
+  </button>
+</header>
+
+<main class="wrap">
+  <div class="state" id="state" data-kind="wait" role="status">
+    <b id="stateName">Connecting</b> <span id="stateText"></span>
+    <button class="btn" id="stateButton" type="button" hidden></button>
+  </div>
+
+  <div class="desk">
+    <div class="column">
+      <section class="card market grow" id="market" aria-labelledby="marketTitle">
+        <div class="quote">
+          <div>
+            <h2 id="marketTitle">CHIP</h2>
+            <p class="price" id="price">&ndash;</p>
+            <p class="soft" id="priceNote">last trade</p>
+          </div>
+          <svg id="line" role="img" aria-label="No trades yet"></svg>
+        </div>
+        <div class="ladder" role="group" aria-label="Waiting orders by price. Choose one to use its price.">
+          <p class="ladderhead"><span>For sale</span><span>shares</span></p>
+          <div id="sells"></div>
+          <p class="gap" id="gap">Waiting for the first prices</p>
+          <div id="buys"></div>
+          <p class="ladderhead"><span>Wanted</span><span>shares</span></p>
+        </div>
+      </section>
+    </div>
+
+    <div class="column">
+      <section class="card ticket" aria-labelledby="ticketTitle">
+        <h2 id="ticketTitle">Your order</h2>
+        <form id="form" novalidate>
+          <fieldset class="segments side"><legend>Buy or sell</legend>
+            <label><input type="radio" name="side" value="buy" checked><span>Buy</span></label>
+            <label><input type="radio" name="side" value="sell"><span>Sell</span></label>
+          </fieldset>
+          <fieldset class="segments"><legend>When to trade</legend>
+            <label><input type="radio" name="kind" value="market" checked><span>Now</span></label>
+            <label><input type="radio" name="kind" value="limit"><span>My price</span></label>
+          </fieldset>
+          <div class="field"><label for="quantity">Shares</label>
+            <div class="stepper"><button type="button" data-step="quantity -1" aria-label="One share less">&minus;</button><input id="quantity" aria-describedby="estimate" inputmode="numeric" autocomplete="off" maxlength="4" value="5"><button type="button" data-step="quantity 1" aria-label="One share more">+</button></div>
+          </div>
+          <div class="field" id="priceField"><label for="limit">Price for each</label>
+            <div class="stepper"><button type="button" data-step="limit -1" aria-label="Price one lower">&minus;</button><input id="limit" aria-describedby="estimate" inputmode="numeric" autocomplete="off" maxlength="4" value=""><button type="button" data-step="limit 1" aria-label="Price one higher">+</button></div>
+          </div>
+          <button class="submit" id="submit" disabled>Buy</button>
+          <p class="soft" id="estimate"></p>
+        </form>
+        <p class="outcome" id="outcome" role="status"></p>
+      </section>
+
+      <section class="card grow" id="account" aria-labelledby="accountTitle">
+        <h2 id="accountTitle">Your account</h2>
+        <p class="soft" id="name">You get a name and 100,000 in fake cash when the chip opens your account.</p>
+        <dl class="figures">
+          <div><dt>Free cash</dt><dd id="cash">&ndash;</dd></div>
+          <div><dt>Free shares</dt><dd id="shares">&ndash;</dd></div>
+          <div><dt>Held for orders</dt><dd id="held">&ndash;</dd></div>
+          <div><dt>Worth in all</dt><dd id="worth">&ndash;</dd></div>
+        </dl>
+        <h3 id="ordersTitle" tabindex="-1">Waiting orders</h3>
+        <ul class="orders" id="orders"></ul>
+        <p class="soft" id="noOrders">None. Orders at your own price wait here.</p>
+      </section>
+    </div>
+
+    <div class="column">
+      <section class="card" id="board" aria-labelledby="boardTitle">
+        <div class="boardhead">
+          <div><h2 id="boardTitle">The chip</h2><p class="soft" id="boardNote">An ESP32-S3 decides every trade.</p></div>
+          <canvas id="chip" aria-hidden="true"></canvas>
+        </div>
+        <dl class="figures">
+          <div><dt>Half its decisions within</dt><dd id="p50">&ndash;</dd></div>
+          <div><dt>99 in 100 within</dt><dd id="p99">&ndash;</dd></div>
+          <div><dt>Heat</dt><dd id="heat">&ndash;</dd></div>
+          <div><dt>Free memory</dt><dd id="ram">&ndash;</dd></div>
+          <div><dt>Running for</dt><dd id="uptime">&ndash;</dd></div>
+          <div><dt>Restarts seen</dt><dd id="crashes">&ndash;</dd></div>
+        </dl>
+        <p class="soft" id="trip">Decision times are measured inside the chip. The trip over the network comes on top.</p>
+      </section>
+
+      <section class="card grow last" aria-labelledby="leadersTitle">
+        <h2 id="leadersTitle">Richest now</h2>
+        <ol class="leaders" id="leaders"></ol>
+      </section>
+    </div>
+
+    <div class="column">
+      <section class="card grow" aria-labelledby="tradesTitle">
+        <h2 id="tradesTitle">Latest trades</h2>
+        <ol class="trades" id="trades"></ol>
+        <p class="soft" id="noTrades">No trades in this season yet.</p>
+      </section>
+    </div>
+  </div>
+</main>
+<noscript><p class="wrap">This page needs JavaScript to show live prices.</p></noscript>
+</body>
+</html>

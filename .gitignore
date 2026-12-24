@@ -1,0 +1,12 @@
+build*/
+sdkconfig
+sdkconfig.old
+*.bin
+*.elf
+.env
+secrets*
+managed_components/
+.impeccable/review/
+# Notes of a design tool
+.impeccable/
+PRODUCT.md

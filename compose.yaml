@@ -1,0 +1,19 @@
+# The relay behind a proxy on the same server. docs/DEPLOY.md explains the setup.
+services:
+  relay:
+    build: .
+    image: exchange-relay
+    # The relay trusts only 127.0.0.1, so it has to see the server's own addresses.
+    network_mode: host
+    command: [/secrets, --port, "8090", --chip-host, 127.0.0.1]
+    volumes:
+      - ./secrets:/secrets:ro
+    user: ${RELAY_USER:-1000:1000}  # must be able to read ./secrets, see `id -u` and `id -g`
+    init: true
+    restart: unless-stopped
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    mem_limit: 256m
+    logging:
+      options: {max-size: 10m, max-file: "3"}

@@ -1,0 +1,36 @@
+# Puts the trading page and the design page on GitHub Pages. The page there talks to the relay named
+# in the repository variable RELAY_HOST.
+name: pages
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: true
+jobs:
+  deploy:
+    runs-on: ubuntu-24.04
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: Collect the pages
+        env:
+          RELAY_HOST: ${{ vars.RELAY_HOST }}
+        run: |
+          [[ "$RELAY_HOST" =~ ^[a-z0-9.-]+$ ]] || { echo "Set the repository variable RELAY_HOST"; exit 1; }
+          cp -r web site
+          cp docs/system-design.html site/how-it-works.html
+          sed -i "s|<meta name=\"relay\" content=\"\">|<meta name=\"relay\" content=\"$RELAY_HOST\">|" site/index.html
+          grep -q "content=\"$RELAY_HOST\"" site/index.html
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: site
+      - id: deployment
+        uses: actions/deploy-pages@v5

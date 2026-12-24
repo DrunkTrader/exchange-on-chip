@@ -1,0 +1,28 @@
+CONFIG_IDF_TARGET="esp32s3"
+
+# The XMC flash on this board is only safe with DIO at 40 MHz and the bootloader fix in
+# bootloader_components. Quad mode would write the flash status register.
+CONFIG_ESPTOOLPY_FLASHMODE_DIO=y
+CONFIG_ESPTOOLPY_FLASHFREQ_40M=y
+CONFIG_ESPTOOLPY_FLASHSIZE_16MB=y
+
+# PSRAM stays off, which is the ESP-IDF default.
+CONFIG_ESP_DEFAULT_CPU_FREQ_MHZ_240=y
+CONFIG_COMPILER_OPTIMIZATION_PERF=y
+
+# The board is connected through its native USB port.
+CONFIG_ESP_CONSOLE_USB_SERIAL_JTAG=y
+
+# The task watchdog watches the idle task of both cores. A panic makes a starved core impossible to
+# miss in a benchmark log.
+CONFIG_ESP_TASK_WDT_INIT=y
+CONFIG_ESP_TASK_WDT_PANIC=y
+CONFIG_ESP_TASK_WDT_CHECK_IDLE_TASK_CPU0=y
+CONFIG_ESP_TASK_WDT_CHECK_IDLE_TASK_CPU1=y
+
+# 1.5 MB for the program. Wi-Fi, TLS and the root certificates nearly fill the default 1 MB.
+CONFIG_PARTITION_TABLE_SINGLE_APP_LARGE=y
+
+# Core 1 belongs to the engine. ESP-IDF pins Wi-Fi to core 0 already, but not the TCP/IP task.
+CONFIG_ESP_WIFI_TASK_PINNED_TO_CORE_0=y
+CONFIG_LWIP_TCPIP_TASK_AFFINITY_CPU0=y
